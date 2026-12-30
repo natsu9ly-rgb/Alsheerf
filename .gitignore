@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.vercel/
+.env.local
+.env
+data/
+start-smart-phone.bat
+push-to-github.bat
+*.log
