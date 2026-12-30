@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { StoreProvider } from '@/components/StoreContext';
@@ -8,6 +8,14 @@ import { WishlistDrawer } from '@/components/WishlistDrawer';
 import { CompareBar } from '@/components/CompareBar';
 import { ChatWidget } from '@/components/ChatWidget';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
+import { MobileEnhancements } from '@/components/MobileEnhancements';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#060913',
+};
 
 export const metadata: Metadata = {
   title: 'سمارت فون | متجر الهواتف النقالة بالذكاء الاصطناعي',
@@ -28,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <StoreProvider>
             <Navbar />
             <main className="flex-1">{children}</main>
-            <footer className="no-print mt-16 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <footer className="no-print mt-16 pb-24 lg:pb-0 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
               <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
                 <div>
                   <div className="flex items-center gap-2 font-extrabold text-lg text-slate-900 dark:text-white">
@@ -61,6 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <WishlistDrawer />
             <CompareBar />
             <ChatWidget />
+            <MobileEnhancements />
             <AnalyticsTracker />
           </StoreProvider>
         </ThemeProvider>

@@ -159,12 +159,21 @@ export function Navbar() {
         </div>
       </div>
 
-      <div className="lg:hidden border-t border-white/10 px-2 py-1.5 flex items-center justify-around text-xs font-semibold text-slate-300">
-        <Link href="/" className="py-1">📱 الهواتف</Link>
-        <Link href="/compare" className="py-1">⚖️ مقارنة ({compareSlugs.length})</Link>
-        <Link href="/trade-in" className="py-1">♻️ استبدال</Link>
-        <Link href="/track" className="py-1">📦 تتبع</Link>
-        <Link href="/admin" className="py-1">📊 الإدارة</Link>
+      <div className="lg:hidden border-t border-white/10 px-3 py-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-300 overflow-x-auto no-scrollbar">
+        <Link href="/trade-in" className="py-1 px-2.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 whitespace-nowrap active:scale-95 transition">♻️ استبدال جهازك القديم</Link>
+        <Link href="/admin" className="py-1 px-2.5 rounded-full bg-white/[0.06] border border-white/10 text-slate-200 whitespace-nowrap active:scale-95 transition">📊 لوحة الإدارة</Link>
+        {topCoupon && (
+          <button
+            type="button"
+            onClick={() => {
+              applyCouponCode(topCoupon.code);
+              navigator.clipboard?.writeText(topCoupon.code).catch(() => {});
+            }}
+            className="py-1 px-2.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-cyan-300 font-mono whitespace-nowrap active:scale-95 transition"
+          >
+            🎟️ {topCoupon.code}
+          </button>
+        )}
       </div>
     </header>
   );

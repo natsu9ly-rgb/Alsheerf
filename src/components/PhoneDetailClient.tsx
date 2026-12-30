@@ -9,6 +9,7 @@ import type { InstallmentPlan, PhoneReview, PublicPhone } from '@/lib/types';
 import { useStore } from './StoreContext';
 import { PhoneVisual } from './PhoneVisual';
 import { trackEvent } from '@/lib/tracker';
+import { triggerHaptic } from './MobileEnhancements';
 
 interface Props {
   phone: PublicPhone;
@@ -483,7 +484,7 @@ export function PhoneDetailClient({ phone, plans, related, initialReviews }: Pro
               <Link
                 key={p.id}
                 href={`/phones/${p.slug}`}
-                className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 flex items-center gap-4 transition"
+                className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 active:scale-[0.98] flex items-center gap-4 transition"
               >
                 <PhoneVisual name={p.name} brand={p.brandName} colorHex={p.variants[0].colorHex} layout={p.cameraLayout} size="sm" />
                 <div>
@@ -497,6 +498,34 @@ export function PhoneDetailClient({ phone, plans, related, initialReviews }: Pro
           </div>
         </section>
       )}
+      </div>
+
+      {/* شريط الشراء السريع الثابت للجوال (Sticky Mobile Quick-Buy Bar) */}
+      <div className="no-print lg:hidden fixed bottom-[5.65rem] inset-x-3 z-30 rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-amber-500/40 shadow-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <div className="min-w-0 flex items-center gap-2.5">
+          <span className="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style={{ background: variant.colorHex }} />
+          <div className="min-w-0">
+            <span className="block text-[11px] text-slate-500 truncate">
+              {variant.storageGb}GB • {variant.colorNameAr}
+            </span>
+            <strong className="block text-sm font-extrabold text-amber-700 dark:text-amber-400">
+              {formatMoney(variant.price)}
+            </strong>
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={variant.stockQty < 1}
+          onClick={() => {
+            triggerHaptic(14);
+            addToCart(phone, variant, 1);
+            setCartOpen(true);
+          }}
+          className="shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-l from-amber-500 to-orange-500 disabled:opacity-40 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition"
+        >
+          <ShoppingCart className="w-4 h-4" />
+          {variant.stockQty < 1 ? 'نفد المخزون' : 'أضف للسلة'}
+        </button>
       </div>
     </div>
   );

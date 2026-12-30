@@ -9,7 +9,7 @@ export function CompareBar() {
   if (!compareSlugs.length) return null;
 
   return (
-    <div className="no-print fixed bottom-4 right-4 sm:right-1/2 sm:translate-x-1/2 z-40 bg-slate-900 dark:bg-slate-800 text-white border border-blue-500/40 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-3">
+    <div className="no-print fixed bottom-[5.4rem] lg:bottom-4 right-4 sm:right-1/2 sm:translate-x-1/2 z-40 bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-white border border-cyan-400/40 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-3 animate-sheet-up">
       <div className="flex items-center gap-2 text-xs sm:text-sm font-bold">
         <Scale className="w-4 h-4 text-blue-400" />
         <span>أجهزة للمقارنة: {compareSlugs.length} / 3</span>

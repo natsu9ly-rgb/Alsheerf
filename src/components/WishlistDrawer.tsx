@@ -1,14 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { X, Heart, ShoppingCart, Trash2 } from 'lucide-react';
 import type { PublicPhone } from '@/lib/types';
 import { useStore } from './StoreContext';
+import { triggerHaptic } from './MobileEnhancements';
 
 export function WishlistDrawer() {
   const { wishlistSlugs, wishlistOpen, setWishlistOpen, toggleWishlist, addToCart, formatMoney } = useStore();
   const [phones, setPhones] = useState<PublicPhone[]>([]);
+  const [dragX, setDragX] = useState(0);
+  const swipeRef = useRef<{ x: number; y: number; t: number; axis: 'x' | 'y' | null } | null>(null);
 
   useEffect(() => {
     if (!wishlistOpen) return;
@@ -20,12 +23,48 @@ export function WishlistDrawer() {
 
   if (!wishlistOpen) return null;
 
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return;
+    swipeRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), axis: null };
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    const s = swipeRef.current;
+    if (!s || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - s.x;
+    const dy = e.touches[0].clientY - s.y;
+    if (!s.axis) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      s.axis = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'x' : 'y';
+    }
+    if (s.axis === 'x' && dx < 0) setDragX(dx);
+  };
+  const onTouchEnd = () => {
+    const s = swipeRef.current;
+    swipeRef.current = null;
+    if (!s) return;
+    const vel = Math.abs(dragX) / Math.max(1, Date.now() - s.t);
+    if (dragX < -78 || (dragX < -35 && vel > 0.45)) {
+      triggerHaptic(8);
+      setDragX(0);
+      setWishlistOpen(false);
+    } else {
+      setDragX(0);
+    }
+  };
+
   const saved = phones.filter((p) => wishlistSlugs.includes(p.slug));
 
   return (
     <div className="no-print fixed inset-0 z-50 flex">
       <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={() => setWishlistOpen(false)} />
-      <aside className="relative mr-auto w-full max-w-md bg-white dark:bg-slate-900 h-full shadow-2xl flex flex-col border-r border-slate-200 dark:border-slate-800 z-10">
+      <aside
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchEnd}
+        style={dragX ? { transform: `translateX(${dragX}px)`, transition: 'none' } : undefined}
+        className="relative mr-auto w-[min(92vw,420px)] sm:w-full sm:max-w-md bg-white dark:bg-slate-900 h-[var(--vvh,100dvh)] shadow-2xl flex flex-col border-r border-slate-200 dark:border-slate-800 z-10 animate-drawer-in overscroll-contain transition-transform duration-200"
+      >
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <h3 className="font-extrabold text-lg flex items-center gap-2">
             <Heart className="w-5 h-5 text-rose-500 fill-rose-500" />

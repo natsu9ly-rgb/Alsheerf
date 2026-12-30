@@ -187,17 +187,17 @@ export function ChatWidget() {
         <button
           type="button"
           onClick={() => setChatOpen(true)}
-          className="fixed bottom-5 left-5 z-40 px-4 py-3 rounded-full bg-gradient-to-l from-blue-600 to-indigo-600 text-white font-extrabold text-sm shadow-2xl shadow-blue-600/40 flex items-center gap-2 hover:scale-105 transition border border-white/20"
+          className="hidden lg:flex fixed bottom-5 left-5 z-40 px-4 py-3 rounded-full bg-gradient-to-l from-indigo-600 to-cyan-500 text-white font-extrabold text-sm shadow-2xl shadow-indigo-600/40 items-center gap-2 hover:scale-105 active:scale-95 transition border border-white/20"
         >
           <Bot className="w-5 h-5" />
-          <span className="hidden sm:inline">مساعد المبيعات AI</span>
+          <span>مساعد المبيعات AI</span>
         </button>
       )}
 
       {chatOpen && (
         <section
           aria-label="مساعد المبيعات الذكي"
-          className="fixed bottom-4 left-4 z-50 w-[min(430px,calc(100vw-2rem))] h-[min(640px,calc(100vh-5rem))] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+          className="fixed inset-0 sm:inset-auto sm:bottom-4 sm:left-4 z-50 w-full sm:w-[min(430px,calc(100vw-2rem))] h-[var(--vvh,100dvh)] sm:h-[min(640px,calc(100vh-5rem))] bg-white dark:bg-slate-900 border-0 sm:border border-slate-200 dark:border-slate-800 rounded-none sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-sheet-up overscroll-contain"
         >
           <header className="px-4 py-3 bg-gradient-to-l from-slate-950 to-blue-950 text-white flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -363,7 +363,7 @@ export function ChatWidget() {
             )}
           </div>
 
-          <div className="px-3 py-2 border-t border-slate-200 dark:border-slate-800 flex gap-1.5 overflow-x-auto bg-white dark:bg-slate-900">
+          <div className="px-3 py-2 border-t border-slate-200 dark:border-slate-800 flex gap-1.5 overflow-x-auto no-scrollbar bg-white dark:bg-slate-900">
             {[
               'أفضل 3 أجهزة ألعاب تحت 2500',
               'أفضل 3 أجهزة تصوير تحت 5000',
@@ -390,7 +390,7 @@ export function ChatWidget() {
               e.preventDefault();
               sendMessage(input);
             }}
-            className="p-3 border-t border-slate-200 dark:border-slate-800 flex gap-2 bg-white dark:bg-slate-900"
+            className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-200 dark:border-slate-800 flex gap-2 bg-white dark:bg-slate-900"
           >
             <input
               value={input}

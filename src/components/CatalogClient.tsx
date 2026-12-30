@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  Search, SlidersHorizontal, Scale, ShoppingCart, Sparkles, Battery, Camera, Cpu, ShieldCheck, RotateCcw, Heart, Flame, Clock,
+  Search, SlidersHorizontal, Scale, ShoppingCart, Sparkles, Battery, Camera, Cpu, ShieldCheck, RotateCcw, Heart, Flame, Clock, X,
 } from 'lucide-react';
 import type { Brand, PublicPhone } from '@/lib/types';
 import { useStore } from './StoreContext';
 import { PhoneVisual } from './PhoneVisual';
 import { trackEvent } from '@/lib/tracker';
+import { triggerHaptic } from './MobileEnhancements';
 
 interface Props {
   phones: PublicPhone[];
@@ -50,6 +51,16 @@ export function CatalogClient({ phones, brands }: Props) {
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'battery' | 'camera' | 'rating'>('featured');
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const sheetRef = useRef<{ y: number; t: number } | null>(null);
+  const activeFilterCount =
+    (brand !== 'all' ? 1 : 0) +
+    (maxPrice < 8000 ? 1 : 0) +
+    (minRam > 0 ? 1 : 0) +
+    (minStorage > 0 ? 1 : 0) +
+    (minCamera > 0 ? 1 : 0) +
+    (minBattery > 0 ? 1 : 0) +
+    (inStockOnly ? 1 : 0);
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -244,7 +255,7 @@ export function CatalogClient({ phones, brands }: Props) {
                 {countdown}
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {flashDeals.map((ph) => {
                 const v = ph.variants.find((x) => x.stockQty > 0 && x.compareAtPrice && x.compareAtPrice > x.price) || ph.variants[0];
                 const off = v.compareAtPrice ? Math.round((1 - v.price / v.compareAtPrice) * 100) : 0;
@@ -252,7 +263,7 @@ export function CatalogClient({ phones, brands }: Props) {
                   <Link
                     key={ph.id}
                     href={`/phones/${ph.slug}`}
-                    className="p-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 hover:border-cyan-400/50 flex items-center gap-3 transition"
+                    className="min-w-[260px] sm:min-w-0 shrink-0 snap-start p-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] active:scale-[0.98] border border-white/10 hover:border-cyan-400/50 flex items-center gap-3 transition"
                   >
                     <PhoneVisual name={ph.name} brand={ph.brandName} colorHex={v.colorHex} layout={ph.cameraLayout} size="sm" />
                     <div className="min-w-0 flex-1">
@@ -306,23 +317,35 @@ export function CatalogClient({ phones, brands }: Props) {
             </select>
             <button
               type="button"
-              onClick={() => setShowFiltersMobile((v) => !v)}
-              className="lg:hidden px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold flex items-center gap-1"
+              onClick={() => {
+                triggerHaptic(8);
+                setShowFiltersMobile(true);
+              }}
+              className="lg:hidden relative px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition"
             >
-              <SlidersHorizontal className="w-4 h-4" />
+              <SlidersHorizontal className="w-4 h-4 text-indigo-500" />
               فلترة
+              {activeFilterCount > 0 && (
+                <span className="min-w-4 h-4 px-1 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold grid place-items-center">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
 
-        {/* أزرار الماركات السريعة */}
-        <div className="flex gap-2 overflow-x-auto pb-3 mb-4">
+        {/* أزرار الماركات السريعة مع توسيط تلقائي سلس على الجوال */}
+        <div className="flex gap-2 overflow-x-auto no-scrollbar snap-x snap-proximity pb-3 mb-4">
           <button
             type="button"
-            onClick={() => setBrand('all')}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold shrink-0 border transition ${
+            onClick={(e) => {
+              triggerHaptic(6);
+              setBrand('all');
+              e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }}
+            className={`px-4 py-2 rounded-full text-xs font-bold shrink-0 snap-center border transition active:scale-95 ${
               brand === 'all'
-                ? 'bg-slate-900 dark:bg-blue-600 text-white border-transparent'
+                ? 'bg-slate-900 dark:bg-indigo-600 text-white border-transparent shadow-sm'
                 : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-blue-500'
             }`}
           >
@@ -332,10 +355,14 @@ export function CatalogClient({ phones, brands }: Props) {
             <button
               key={b.id}
               type="button"
-              onClick={() => setBrand(b.slug)}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold shrink-0 border transition ${
+              onClick={(e) => {
+                triggerHaptic(6);
+                setBrand(b.slug);
+                e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+              }}
+              className={`px-4 py-2 rounded-full text-xs font-bold shrink-0 snap-center border transition active:scale-95 ${
                 brand === b.slug
-                  ? 'bg-slate-900 dark:bg-blue-600 text-white border-transparent'
+                  ? 'bg-slate-900 dark:bg-indigo-600 text-white border-transparent shadow-sm'
                   : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-blue-500'
               }`}
             >
@@ -345,25 +372,71 @@ export function CatalogClient({ phones, brands }: Props) {
         </div>
 
         <div className="grid lg:grid-cols-12 gap-6 items-start">
-          {/* لوحة الفلاتر المتقدمة (الماركة، السعر، الذاكرة، الكاميرا، البطارية) */}
+          {/* خلفية Bottom Sheet للفلاتر على الجوال */}
+          {showFiltersMobile && (
+            <div
+              className="lg:hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm"
+              onClick={() => setShowFiltersMobile(false)}
+            />
+          )}
+
+          {/* لوحة الفلاتر المتقدمة (Bottom Sheet قابل للسحب على الجوال، وشريط جانبي على الحاسوب) */}
           <aside
+            onTouchStart={(e) => {
+              if (!showFiltersMobile || e.touches.length !== 1) return;
+              if (e.currentTarget.scrollTop > 2) return;
+              sheetRef.current = { y: e.touches[0].clientY, t: Date.now() };
+            }}
+            onTouchMove={(e) => {
+              const s = sheetRef.current;
+              if (!s || !showFiltersMobile || e.touches.length !== 1) return;
+              const dy = e.touches[0].clientY - s.y;
+              if (dy > 8 && e.currentTarget.scrollTop <= 0) {
+                setSheetDragY(Math.min(dy, 260));
+              }
+            }}
+            onTouchEnd={() => {
+              const s = sheetRef.current;
+              sheetRef.current = null;
+              if (!s) return;
+              const vel = sheetDragY / Math.max(1, Date.now() - s.t);
+              if (sheetDragY > 85 || (sheetDragY > 40 && vel > 0.5)) {
+                triggerHaptic(8);
+                setShowFiltersMobile(false);
+              }
+              setSheetDragY(0);
+            }}
+            style={showFiltersMobile && sheetDragY ? { transform: `translateY(${sheetDragY}px)`, transition: 'none' } : undefined}
             className={`${
-              showFiltersMobile ? 'block' : 'hidden'
-            } lg:block lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-4 lg:sticky lg:top-24`}
+              showFiltersMobile
+                ? 'fixed inset-x-0 bottom-0 z-50 max-h-[84dvh] overflow-y-auto rounded-t-3xl pb-[max(1.2rem,env(safe-area-inset-bottom))] animate-sheet-up overscroll-contain shadow-2xl'
+                : 'hidden'
+            } lg:static lg:block lg:col-span-3 lg:max-h-none lg:overflow-visible lg:rounded-2xl lg:pb-4 lg:shadow-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-4 lg:sticky lg:top-24`}
           >
+            <div className="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto -mt-1 mb-2" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-sm flex items-center gap-1.5">
                 <SlidersHorizontal className="w-4 h-4 text-blue-600" />
                 فلترة بالمواصفات
               </h3>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1 font-semibold"
-              >
-                <RotateCcw className="w-3 h-3" />
-                إعادة ضبط
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs text-blue-600 hover:underline flex items-center gap-1 font-semibold"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  إعادة ضبط
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowFiltersMobile(false)}
+                  className="lg:hidden w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 grid place-items-center"
+                  aria-label="إغلاق الفلاتر"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <div>
@@ -471,6 +544,17 @@ export function CatalogClient({ phones, brands }: Props) {
               />
               المتوفر في المخزون فقط
             </label>
+
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(10);
+                setShowFiltersMobile(false);
+              }}
+              className="lg:hidden w-full py-3 rounded-xl bg-gradient-to-l from-indigo-600 to-cyan-500 text-white font-extrabold text-sm shadow-lg active:scale-[0.98] transition"
+            >
+              عرض النتائج ({filtered.length} جهاز)
+            </button>
           </aside>
 
           {/* شبكة الهواتف */}
@@ -628,8 +712,11 @@ export function CatalogClient({ phones, brands }: Props) {
                           <button
                             type="button"
                             disabled={defaultVar.stockQty < 1}
-                            onClick={() => addToCart(phone, defaultVar, 1)}
-                            className="py-2 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-95 disabled:opacity-40 text-white text-xs font-bold flex items-center justify-center gap-1 transition"
+                            onClick={() => {
+                              triggerHaptic(12);
+                              addToCart(phone, defaultVar, 1);
+                            }}
+                            className="py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-95 active:scale-95 disabled:opacity-40 text-white text-xs font-bold flex items-center justify-center gap-1 transition"
                           >
                             <ShoppingCart className="w-3.5 h-3.5" />
                             {defaultVar.stockQty < 1 ? 'نفد' : 'أضف للسلة'}
